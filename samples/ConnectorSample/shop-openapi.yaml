@@ -1,0 +1,35 @@
+openapi: 3.0.3
+info: { title: Shop, version: "1.0" }
+servers: [{ url: "https://api.shop.example" }]
+paths:
+  /orders/{orderId}:
+    get:
+      operationId: getOrder
+      description: Finds an order.
+      parameters:
+        - { name: orderId, in: path, required: true, description: "Order number, for example 1042.", schema: { type: string } }
+    delete:
+      operationId: deleteOrder
+      description: Deletes an order for good.
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string } }
+  /products/{sku}:
+    get:
+      operationId: getProduct
+      description: Price and stock of a product.
+      parameters:
+        - { name: sku, in: path, required: true, description: "Product code, for example TEA-1.", schema: { type: string } }
+  /refunds:
+    post:
+      operationId: refundOrder
+      description: Refunds an order, fully or in part. A team member has to approve it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [orderId, amount]
+              properties:
+                orderId: { type: string }
+                amount: { type: number, description: "Amount in EUR, for example 12.50." }

@@ -1,0 +1,24 @@
+arguments empty: {} 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+arguments text: {"orderId":"42"} b7cae6041b310d924066f0f1a8a4f8fe5da15696bec9dd328b81baaed37cabcf
+arguments letters: {"note":"\u018Flaq\u0259: \u0130\u015F g\u00FCn\u00FC \u0022\u00E7\u0259r\u015F\u0259nb\u0259\u0022 \u0026 \u003Cb\u003E\u015F\u00F6b\u0259\u003C/b\u003E \u002B \uD83D\uDE00\n\u0027x\u0027"} eb0e55a658527f7900fa8dbda04d81293aa5a4397fea0475a823e91aa8435291
+arguments names: {"Zeta":"z","alpha":"a","padded":" kept ","\u0130d":"i"} c0bfa8a4c3d71223ff3a8e88e0bbd179ae895cb27b9c2bd5431ab748e19c2d65
+arguments numbers: {"big":"1E\u002B21","decimal":"12.50","double":"0.1","float":"1.5","int":"7","long":"-9000000000"} 71618ffd0b31047e9571cf3b76df849009aca92aa41a92f50320957401926fa4
+arguments flags: {"no":"false","yes":"true"} a6d15293d5c27370b77962c156375cfe6ce28e1bfe97db10aa37cfed114a0dd0
+arguments nothing: {"empty":""} 6b4f5efe0344efd00a7905db223153b16e85cbe90f305b88e7c705c4827c210c
+arguments dates: {"day":"\u00222026-03-01\u0022","offset":"\u00222026-03-01T09:30:00\u002B04:00\u0022","span":"\u002201:30:00\u0022","utc":"\u00222026-03-01T09:30:00Z\u0022"} 4e9d8f27a69e5f2d31316b64db98e7fa1ff6d5375e6ad595ac61349f0cdbf116
+arguments ids: {"char":"x","enum":"0","id":"0f8fad5b-d9cb-469f-a165-70867728950e"} aa5a9920ceb7656b0ed5d5193459cb5eb26deb8749b5421c90028e58e063bb55
+arguments json: {"flag":"true","number":"12.50","object":"{ \u0022b\u0022: 1,  \u0022a\u0022: [ 1, 2 ] }","text":"\u015F\u0259k\u0259r"} cf9af246bf387b2b253d0103f72ae6f2b89b35ecc5974b94c7f11f974cb042a1
+arguments objects: {"anonymous":"{\u0022Sku\u0022:\u0022A\u0022,\u0022Count\u0022:2}","list":"[\u0022a\u0022,\u0022\\u0259\u0022]","map":"{\u0022Key\u0022:1,\u0022none\u0022:null}"} 96211b87bb215df4c9b315a0762f36ef32b06c545b978ec4613fcc76294365f8
+error short: {"error":true,"errorCategory":"validation","isRetryable":false,"message":"Bad id","customerMessage":null,"reasonCode":null}
+error full: {"created":false,"message":"Provider \"X\" <down> & müvəqqəti","Amount":12.50,"items":[{"sku":"A"}],"error":true,"errorCategory":"transient","isRetryable":true,"customerMessage":"Bir az sonra yoxlayın","reasonCode":"x.down"}
+error status 400: (validation, False)
+error status 401: (permission, False)
+error status 402: (business, False)
+error status 403: (permission, False)
+error status 404: (validation, False)
+error status 408: (transient, True)
+error status 409: (business, False)
+error status 422: (validation, False)
+error status 429: (transient, True)
+error status 500: (transient, True)
+error status 503: (transient, True)

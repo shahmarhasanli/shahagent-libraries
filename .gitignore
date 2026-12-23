@@ -1,0 +1,12 @@
+bin/
+obj/
+artifacts/
+TestResults/
+*.nupkg
+*.snupkg
+*.user
+.vs/
+.idea/
+.vscode/
+.claude/settings.local.json
+result.txt

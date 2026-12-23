@@ -1,0 +1,21 @@
+<Project>
+
+  <!-- The same for all packages. They are released together, with one version. -->
+  <PropertyGroup>
+    <Version>0.2.0</Version>
+    <Authors>Simaizeer</Authors>
+    <Copyright>Copyright (c) 2026 Simaizeer</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/shahmarhasanli/shahagent-libraries</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/shahmarhasanli/shahagent-libraries</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+  </PropertyGroup>
+
+  <!-- Paths of the build machine must not end up in a package. -->
+  <PropertyGroup Condition="'$(CI)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+</Project>

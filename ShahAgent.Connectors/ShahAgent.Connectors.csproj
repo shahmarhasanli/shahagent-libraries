@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>ShahAgent.Connectors</RootNamespace>
+    <AssemblyName>ShahAgent.Connectors</AssemblyName>
+    <Description>Turns a company's API (OpenAPI) or MCP server into tools for AI agents on Microsoft.Extensions.AI: only the operations you name, credentials the model never sees, changed MCP tools held back, OAuth tokens refreshed once at a time, clear errors that never invite repeating a change, and an HTTP client that can't be led to internal addresses.</Description>
+    <PackageTags>ai;agents;tools;openapi;mcp;oauth;ssrf</PackageTags>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Self-explanatory public members have no comment on purpose. -->
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.OpenApi.Readers" Version="1.6.30" />
+    <PackageReference Include="ModelContextProtocol.Core" Version="2.4.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ShahAgent.Agents\ShahAgent.Agents.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="..\LICENSE" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ShahAgent.Connectors.Tests" />
+  </ItemGroup>
+
+</Project>

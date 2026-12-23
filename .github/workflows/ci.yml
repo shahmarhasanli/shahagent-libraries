@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      qdrant:
+        image: qdrant/qdrant:latest
+        ports:
+          - 6334:6334
+
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Wait for Qdrant
+        run: timeout 60 bash -c 'until (exec 3<>/dev/tcp/127.0.0.1/6334) 2>/dev/null; do sleep 1; done'
+
+      - name: Test
+        run: dotnet test --configuration Release
+
+      - name: Pack
+        run: dotnet pack --configuration Release -p:Version=0.0.0-ci -o artifacts/packages
+
+      - name: Try the samples with the packages
+        run: bash .github/scripts/check-samples.sh 0.0.0-ci
