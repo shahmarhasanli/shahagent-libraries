@@ -110,13 +110,13 @@ internal sealed partial class MetaChat(MetaChatPlatform platform, MetaApi api)
 
         if (text.Length > 0)
         {
-            messages.AddRange(message.Buttons.Count > 0 ? TextWithButtons(text, message.Buttons) : Split(text).Select(Text));
+            messages.AddRange(message.Buttons.Count > 0 ? TextWithButtons(text, message.Buttons, message is MessengerMessage { AsQuickReplies: true }) : Split(text).Select(Text));
         }
 
         return messages.Count > 0 ? (messages, upload) : throw Invalid("A message needs a text or a file.");
     }
 
-    private List<Dictionary<string, object?>> TextWithButtons(string text, IReadOnlyList<MessageButton> buttons)
+    private List<Dictionary<string, object?>> TextWithButtons(string text, IReadOnlyList<MessageButton> buttons, bool asQuickReplies)
     {
         if (buttons.Any(button => string.IsNullOrWhiteSpace(button.Id) || string.IsNullOrWhiteSpace(button.Title)))
         {
@@ -129,7 +129,7 @@ internal sealed partial class MetaChat(MetaChatPlatform platform, MetaApi api)
         }
 
         // The buttons belong to the end of the text.
-        var asTemplate = platform.HasButtonTemplate && buttons.Count <= MaxButtons;
+        var asTemplate = !asQuickReplies && platform.HasButtonTemplate && buttons.Count <= MaxButtons;
         var last = (asTemplate ? TextSplitter.Split(text, ButtonTemplateTextLength) : Split(text))[^1];
         var messages = Split(text[..^last.Length]).ConvertAll(Text);
         if (asTemplate)

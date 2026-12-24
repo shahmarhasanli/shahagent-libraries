@@ -86,6 +86,21 @@ public sealed class MetaChatSendTests
     }
 
     [Fact]
+    public async Task FewButtons_CanBeQuickRepliesOnMessenger()
+    {
+        _meta.Answers(Sent);
+
+        await Channel("messenger").SendAsync("77", new MessengerMessage { Text = "Ok?", Buttons = [new("y", "Yes")], AsQuickReplies = true });
+
+        AssertSent(
+            0,
+            """
+            {"recipient": {"id": "77"}, "messaging_type": "RESPONSE", "message": {"text": "Ok?", "quick_replies": [
+              {"content_type": "text", "title": "Yes", "payload": "y"}]}}
+            """);
+    }
+
+    [Fact]
     public async Task ButtonsUnderALongText_AreInTheLastMessage()
     {
         _meta.Answers(Sent).Answers(Sent);

@@ -19,3 +19,12 @@ public sealed class MessengerOptions
     /// <summary>Change it only for tests: it receives the access token.</summary>
     public Uri ApiBaseUrl { get; init; } = new("https://graph.facebook.com");
 }
+
+/// <summary>A message with something that only Messenger has.</summary>
+public sealed record MessengerMessage : OutgoingMessage
+{
+    /// <summary>
+    /// Shows up to 3 buttons as quick replies too. They disappear after the answer, so the customer can't press an old one later.
+    /// </summary>
+    public bool AsQuickReplies { get; init; }
+}
