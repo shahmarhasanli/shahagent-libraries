@@ -56,7 +56,15 @@ public sealed class MessengerChannel : IChannel
     public Task ShowTypingAsync(IncomingMessage message, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(message);
-        return _chat.ShowAsync(message.ReplyTo, "typing_on", cancellationToken);
+        return ShowTypingAsync(message.ReplyTo, cancellationToken);
+    }
+
+    /// <summary>The same when you only kept the <see cref="IncomingMessage.ReplyTo"/>.</summary>
+    /// <exception cref="ChannelException"/>
+    public Task ShowTypingAsync(string to, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(to);
+        return _chat.ShowAsync(to, "typing_on", cancellationToken);
     }
 
     /// <summary>Shows the customer that you have read everything they wrote.</summary>

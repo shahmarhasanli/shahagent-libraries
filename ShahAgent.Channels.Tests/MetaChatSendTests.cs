@@ -148,6 +148,18 @@ public sealed class MetaChatSendTests
     }
 
     [Fact]
+    public async Task Typing_NeedsOnlyTheIdOfThePerson()
+    {
+        _meta.Answers("""{"recipient_id": "77"}""").Answers("""{"recipient_id": "77"}""");
+
+        await ((InstagramChannel)Channel("instagram")).ShowTypingAsync("77");
+        await ((MessengerChannel)Channel("messenger")).ShowTypingAsync("77");
+
+        AssertSent(0, """{"recipient": {"id": "77"}, "sender_action": "typing_on"}""");
+        AssertSent(1, """{"recipient": {"id": "77"}, "sender_action": "typing_on"}""");
+    }
+
+    [Fact]
     public async Task Conversation_CanBeMarkedAsRead()
     {
         _meta.Answers("""{"recipient_id": "77"}""");

@@ -127,7 +127,7 @@ var instagram = new InstagramChannel(new InstagramOptions
 - Besides the address in the Meta app, the page or account itself must be subscribed: `POST /me/subscribed_apps?subscribed_fields=messages,messaging_postbacks`.
 - **After 24 hours without a message from the customer, nothing can be sent.** There are no templates.
 - The platforms don't send the person's name or phone number, so you only get an id. It is different for each page or account.
-- A file and its text are two messages. Instagram only takes files from a public address (`OutgoingFile.FromUrl`), and only PDF as a document.
+- A file and its text are two messages. `ShowTypingAsync` also takes only the person's id. Instagram only takes files from a public address (`OutgoingFile.FromUrl`), and only PDF as a document.
 - Buttons with up to 20 characters: up to 3 stay under a Messenger message. More, and all on Instagram, are quick replies (up to 13), which
   disappear after the answer.
 - Instagram allows 1,000 bytes in a message. Letters such as "ə" count twice, so long texts are split earlier.
