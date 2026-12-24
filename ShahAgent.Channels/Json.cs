@@ -46,6 +46,9 @@ internal static class Json
     public static double? Decimal(this JsonElement element, string name)
         => element.Get(name) is { ValueKind: JsonValueKind.Number } value && value.TryGetDouble(out var number) ? number : null;
 
+    public static DateTimeOffset? Time(long? unixSeconds)
+        => unixSeconds is > 0 and <= 253_402_300_799 ? DateTimeOffset.FromUnixTimeSeconds(unixSeconds.Value) : null;
+
     public static bool True(this JsonElement element, string name) => element.Get(name) is { ValueKind: JsonValueKind.True };
 
     public static IEnumerable<JsonElement> Items(this JsonElement element, string name)

@@ -10,7 +10,10 @@ public record OutgoingMessage
 
     public ChannelLocation? Location { get; init; }
 
-    /// <summary>One below the other, under the last message.</summary>
+    /// <summary>
+    /// One below the other, under the last message. WhatsApp shows up to 3 with short titles as buttons, and up to 10 as a menu when
+    /// <see cref="WhatsAppOptions.MenuTitle"/> is set.
+    /// </summary>
     public IReadOnlyList<MessageButton> Buttons { get; init; } = [];
 
     /// <summary>The <see cref="IncomingMessage.MessageId"/> to answer.</summary>
@@ -41,16 +44,18 @@ public sealed class OutgoingFile
     public string? MimeType { get; private init; }
 
     /// <summary>The platform downloads the file from this address, so it must be public.</summary>
-    public static OutgoingFile FromUrl(ChannelFileKind kind, Uri url)
+    /// <param name="name">What the customer sees. Only WhatsApp uses it here.</param>
+    public static OutgoingFile FromUrl(ChannelFileKind kind, Uri url, string? name = null)
         => url is { IsAbsoluteUri: true } && (url.Scheme == Uri.UriSchemeHttps || url.Scheme == Uri.UriSchemeHttp)
-            ? new(kind) { Url = url }
+            ? new(kind) { Url = url, Name = name }
             : throw new ArgumentException("The address must be a full http or https address.", nameof(url));
 
     /// <summary>A file the platform already has, for example <see cref="ChannelFile.Id"/>.</summary>
-    public static OutgoingFile FromPlatformId(ChannelFileKind kind, string id)
+    /// <param name="name">What the customer sees. Only WhatsApp uses it here.</param>
+    public static OutgoingFile FromPlatformId(ChannelFileKind kind, string id, string? name = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
-        return new(kind) { PlatformId = id };
+        return new(kind) { PlatformId = id, Name = name };
     }
 
     /// <param name="name">What the customer sees, with its ending.</param>

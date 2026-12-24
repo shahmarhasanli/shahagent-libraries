@@ -75,8 +75,8 @@ public sealed class TelegramReceiveTests
     [InlineData("", false)]
     public void SharedContact_SaysWhetherTheNumberIsTheSenders(string userId, bool isSender)
         => Assert.Equal(
-            new SharedContact("Aysel", "+994000000000", isSender),
-            Message($$$""" "contact": {"phone_number": "+994000000000", "first_name": "Aysel"{{{userId}}}} """).Contact);
+            [new SharedContact("Aysel", "+994000000000", isSender)],
+            Message($$$""" "contact": {"phone_number": "+994000000000", "first_name": "Aysel"{{{userId}}}} """).Contacts);
 
     [Fact]
     public void PressedButton_HasItsIdAndTitle()

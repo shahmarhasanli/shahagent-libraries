@@ -69,13 +69,13 @@ internal sealed class TelegramReader(string accountId, TimeProvider time)
             MessageId = Format(messageId),
             ReplyTo = Format(chatId),
             Sender = sender,
-            SentAt = ReadTime(message.Integer("date")) ?? time.GetUtcNow(),
+            SentAt = Json.Time(message.Integer("date")) ?? time.GetUtcNow(),
             Text = text,
             ReplyToMessageId = message.Get("reply_to_message")?.Integer("message_id") is { } answered ? Format(answered) : null,
             IsGroup = IsGroup(chat),
             Files = files,
             Location = location,
-            Contact = contact,
+            Contacts = contact is null ? [] : [contact],
         };
     }
 
@@ -176,7 +176,4 @@ internal sealed class TelegramReader(string accountId, TimeProvider time)
     private static string Format(long number) => number.ToString(CultureInfo.InvariantCulture);
 
     private static bool IsGroup(JsonElement chat) => chat.Text("type") is not "private";
-
-    internal static DateTimeOffset? ReadTime(long? unixSeconds)
-        => unixSeconds is > 0 and <= 253_402_300_799 ? DateTimeOffset.FromUnixTimeSeconds(unixSeconds.Value) : null;
 }

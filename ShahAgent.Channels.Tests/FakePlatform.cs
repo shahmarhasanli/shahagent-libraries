@@ -11,6 +11,9 @@ internal sealed class FakePlatform : HttpMessageHandler
 
     public List<(string Path, string Body, string? ContentType)> Requests { get; } = [];
 
+    /// <summary>The host and the access token of each request.</summary>
+    public List<(string Host, string? Token)> Access { get; } = [];
+
     public HttpClient Client => new(this, disposeHandler: false);
 
     public FakePlatform Answers(string json, HttpStatusCode status = HttpStatusCode.OK)
@@ -29,6 +32,7 @@ internal sealed class FakePlatform : HttpMessageHandler
         cancellationToken.ThrowIfCancellationRequested();
         var body = request.Content is null ? string.Empty : Encoding.UTF8.GetString(await request.Content.ReadAsByteArrayAsync(cancellationToken));
         Requests.Add((request.RequestUri!.AbsolutePath, body, request.Content?.Headers.ContentType?.MediaType));
+        Access.Add((request.RequestUri.Host, request.Headers.Authorization?.Parameter));
         var response = _answers.Dequeue()(request);
         response.RequestMessage ??= request;
         return response;

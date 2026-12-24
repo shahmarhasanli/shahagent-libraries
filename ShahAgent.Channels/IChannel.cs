@@ -1,9 +1,9 @@
 namespace ShahAgent.Channels;
 
-/// <summary>One account on a messaging platform, for example one Telegram bot. Create it once and keep it.</summary>
+/// <summary>One account on a messaging platform, for example one Telegram bot or one WhatsApp number. Create it once and keep it.</summary>
 public interface IChannel
 {
-    /// <summary>For example <c>telegram</c>.</summary>
+    /// <summary><c>telegram</c> or <c>whatsapp</c>.</summary>
     string Name { get; }
 
     /// <summary>The platform's id of this account. Never a secret.</summary>
@@ -28,6 +28,13 @@ public interface IChannel
     /// <see cref="ChannelException.Failure"/> says why, and <see cref="ChannelException.SentMessageIds"/> what was sent before.
     /// </exception>
     Task<SentMessage> SendAsync(string to, OutgoingMessage message, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Shows the customer that an answer is coming: about 5 seconds on Telegram, up to 25 on WhatsApp, where it also marks the message as
+    /// read. Only a nicety, so don't let a failure stop your answer.
+    /// </summary>
+    /// <exception cref="ChannelException"/>
+    Task ShowTypingAsync(IncomingMessage message, CancellationToken cancellationToken = default);
 
     /// <summary>Downloads a file a customer sent.</summary>
     /// <param name="maxBytes">Not more than <see cref="ChannelLimits.DownloadBytes"/>, which is the default.</param>

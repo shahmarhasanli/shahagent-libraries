@@ -14,6 +14,11 @@ public enum ChannelFailure
     /// <summary>The platform doesn't accept the key. Nothing was sent.</summary>
     InvalidCredentials,
 
+    /// <summary>
+    /// The person hasn't written for a while (24 hours on WhatsApp), so only an approved template can be sent. See <see cref="ReplyWindow"/>.
+    /// </summary>
+    ReplyWindowClosed,
+
     /// <summary>The person can't be written to, for example because they blocked the account. Don't try again.</summary>
     RecipientUnavailable,
 
@@ -23,7 +28,7 @@ public enum ChannelFailure
     /// <summary>The platform refused for another reason. Nothing was sent.</summary>
     Refused,
 
-    /// <summary>The platform wasn't reached. Nothing was sent, so you can try again.</summary>
+    /// <summary>The platform wasn't reached, or says that it can't take messages right now. Nothing was sent, so you can try again.</summary>
     NotReached,
 
     /// <summary>The connection broke or the platform failed: the message may have arrived. Sending it again can send it twice.</summary>

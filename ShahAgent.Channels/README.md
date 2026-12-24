@@ -1,7 +1,7 @@
 # ShahAgent.Channels
 
 Receives and sends customer messages for an AI assistant. Every platform uses the same types, so the code that answers doesn't care where
-a message came from. It works with Telegram today. WhatsApp is next.
+a message came from. It works with Telegram and with WhatsApp (Meta's official Cloud API).
 
 The library stores nothing. Conversations, contacts and keys stay in your app.
 
@@ -47,7 +47,7 @@ Then answer in the background:
 ```csharp
 if (channelEvent is IncomingMessage { Text: { } text, Sender.IsBot: false } message)
 {
-    await bot.SendTypingAsync(message.ReplyTo);
+    await bot.ShowTypingAsync(message);
     await bot.SendAsync(message.ReplyTo, OutgoingMessage.FromText(await assistant.AnswerAsync(text)));
 }
 ```
@@ -55,9 +55,53 @@ if (channelEvent is IncomingMessage { Text: { } text, Sender.IsBot: false } mess
 - **Answer the webhook call at once and do the work later.** Telegram sends a call again when it gets no answer in time.
 - **Skip an `Id` you have already handled**, together with the `AccountId`. Otherwise a repeated call is answered twice.
 - An edit is an `EditedMessage`, not an `IncomingMessage`, so a corrected typo doesn't start a second answer.
-- An `UnknownEvent` is something the library doesn't read. `Raw` always holds what the platform sent.
+- An `UnknownEvent` is something the library doesn't read. `Raw` always holds what the platform sent for that event.
 - A bot can't write first. The person has to start it.
 - No messages arrive? `GetWebhookInfoAsync` shows the last error Telegram got from your server.
+
+## A WhatsApp number
+
+You need a Meta app with WhatsApp, and from it the phone number id, the app secret and the access token of a system user.
+
+```csharp
+var whatsApp = new WhatsAppChannel(new WhatsAppOptions   // one for the whole app
+{
+    PhoneNumberId = "123456789",
+    AccessToken = _ => new(secrets.WhatsAppToken),
+    AppSecret = secrets.MetaAppSecret,
+    VerifyToken = secrets.MetaVerifyToken,   // a long random text you choose
+    MenuTitle = "Choose",                    // in your customers' language, for more than 3 buttons
+});
+```
+
+Meta checks your address once before it uses it. The messages come with `POST`, as on Telegram, with `WhatsAppChannel.ProofHeader`:
+
+```csharp
+app.MapGet("/whatsapp", (HttpRequest request) =>
+    whatsApp.AnswerVerification(request.Query["hub.mode"], request.Query["hub.verify_token"], request.Query["hub.challenge"]) is { } answer
+        ? Results.Text(answer)
+        : Results.StatusCode(403));
+```
+
+Then enter the address and the verify token in the Meta app, and subscribe to `messages`.
+
+**After 24 hours without a message from the customer, only a template that Meta approved can be sent:**
+
+```csharp
+OutgoingMessage message = ReplyWindow.IsOpen(customer.LastMessageAt, DateTimeOffset.UtcNow)
+    ? OutgoingMessage.FromText("Your order is ready.")
+    : new WhatsAppMessage { Template = new("order_ready", "en_US") { TextValues = ["Aysel"] } };
+```
+
+- **"Sent" only means that WhatsApp took the message.** A `MessageStatus` follows: sent, delivered, read, or failed with the reason. The events
+  can arrive in any order, so never go back from "read" to "delivered".
+- Some people hide their number. `Sender.PhoneNumber` is then null and `ReplyTo` is their user id, which works the same way.
+  `WhatsAppMessage.AskForPhoneNumber` asks them for it.
+- `Sender.Id` changes when a person changes their number. WhatsApp tells you with an `UnknownEvent` of the kind `system`.
+- Up to 3 choices with short titles are buttons, more (up to 10) are a menu. A pressed button needs no answer here.
+- A cart arrives as `Order`, and a filled-in form (a "Flow") as `FormAnswers`. Neither may have a `Text`.
+- Messages in WhatsApp groups are an `UnknownEvent` of the kind `group`. The library doesn't answer there.
+- If your Meta app has several numbers, one call can hold messages for all of them. Answer from the channel with the event's `AccountId`.
 
 ## Sending
 
@@ -72,19 +116,20 @@ await bot.SendAsync(chat, new OutgoingMessage
 ```
 
 - A long text is split at a paragraph, a line or a sentence. A caption that is too long becomes a message of its own.
-- A pressed button arrives as an `IncomingMessage` with a `ButtonId`. Call `AnswerButtonAsync`, or the customer sees the button loading.
-- `TelegramMessage` adds formatting and rows of buttons.
+- A pressed button arrives as an `IncomingMessage` with a `ButtonId`. On Telegram, call `AnswerButtonAsync`, or the customer sees it loading.
+- `TelegramMessage` adds formatting and rows of buttons, `WhatsAppMessage` adds templates and other interactive messages.
 
 `ChannelException.Failure` says what to do:
 
 | Failure | What to do |
 |---|---|
 | `NotReached` | Nothing was sent. Try again. |
-| `RateLimited` | Try again after `RetryAfter`. |
+| `RateLimited` | Wait before you try again: `RetryAfter` when the platform says how long, otherwise longer each time. |
+| `ReplyWindowClosed` | Send a template (WhatsApp). |
 | `OutcomeUnknown` | **The message may have arrived.** Sending it again can send it twice, so show it to a person or let it be. |
-| `RecipientUnavailable` | The person blocked the bot or never started it. Stop writing to them. |
+| `RecipientUnavailable` | The person blocked you, never started the bot, or isn't on WhatsApp. Stop writing to them. |
 | `InvalidMessage`, `Refused` | The message is not possible. Sending it again doesn't help. |
-| `InvalidCredentials` | Check the bot token. |
+| `InvalidCredentials` | Check the token and its permissions. |
 
 When a long message fails halfway, `SentMessageIds` holds the parts that were sent. The library never sends anything twice by itself.
 
@@ -97,7 +142,7 @@ foreach (var file in message.Files)
 }
 ```
 
-Telegram lets a bot download up to 20 MB. The type and the name are what the sender claims: check the content, and never use the name as
+Telegram lets a bot download up to 20 MB. WhatsApp allows 100 MB and keeps a file for 7 days. The type and the name are what the sender claims: check the content, and never use the name as
 a path. `ShahAgent.Documents` can read the text of a PDF or an Office file.
 
 ## What your app must do
@@ -106,6 +151,7 @@ a path. `ShahAgent.Documents` can read the text of a PDF or an Office file.
   model instructions. Decide in code what a person may see or change, for example with the rules of `ShahAgent.Agents`.
 - **Limit the messages of each sender.** Every answer costs AI tokens.
 - **Use `SharedContact.PhoneNumber` to find a customer only when `IsSender` is true.** Otherwise it can be anybody's number.
+  `WasRequested` is no proof either.
 - **Be careful in groups** (`IsGroup`): everyone there reads the answer.
 - **Keep the bot token out of your logs.** Telegram's addresses contain it. The library's own HTTP client logs nothing, but a client from
   `IHttpClientFactory` and HTTP tracing write down addresses.

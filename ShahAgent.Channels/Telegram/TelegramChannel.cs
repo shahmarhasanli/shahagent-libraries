@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -134,16 +133,21 @@ public sealed partial class TelegramChannel : IChannel
             throw new ChannelException(ChannelFailure.FileUnavailable, "Telegram did not say where the file is.");
         }
 
-        var content = await ChannelHttp.DownloadAsync(_http, Address($"file/bot{_options.BotToken}/{path}"), limit, cancellationToken);
+        var address = Address($"file/bot{_options.BotToken}/{path}");
+        var content = await ChannelHttp.DownloadAsync(
+            _http, address, url => url == address ? new HttpRequestMessage(HttpMethod.Get, url) : null, limit, cancellationToken);
         return new DownloadedFile(content, file.MimeType, file.Name);
     }
 
-    /// <summary>Shows "typing..." for about five seconds, or until your message arrives.</summary>
-    /// <exception cref="ChannelException"/>
-    public async Task SendTypingAsync(string to, CancellationToken cancellationToken = default)
+    /// <inheritdoc/>
+    public async Task ShowTypingAsync(IncomingMessage message, CancellationToken cancellationToken = default)
     {
-        CheckRecipient(to);
-        await CallAsync("sendChatAction", JsonContent(new() { ["chat_id"] = to.Trim(), ["action"] = "typing" }), sends: false, cancellationToken);
+        ArgumentNullException.ThrowIfNull(message);
+        await CallAsync(
+            "sendChatAction",
+            JsonContent(new() { ["chat_id"] = message.ReplyTo, ["action"] = "typing" }),
+            sends: false,
+            cancellationToken);
     }
 
     /// <summary>Call it for every pressed button: until then the customer sees it loading.</summary>
@@ -197,7 +201,7 @@ public sealed partial class TelegramChannel : IChannel
             info.Text("url"),
             info.Integer("pending_update_count") ?? 0,
             info.Text("last_error_message"),
-            TelegramReader.ReadTime(info.Integer("last_error_date")));
+            Json.Time(info.Integer("last_error_date")));
     }
 
     private sealed record Part(string Method, Func<HttpContent> CreateContent);
@@ -355,8 +359,7 @@ public sealed partial class TelegramChannel : IChannel
 
     private static ChannelException Invalid(string message) => new(ChannelFailure.InvalidMessage, message);
 
-    private static ByteArrayContent JsonContent(Dictionary<string, object?> payload)
-        => new(JsonSerializer.SerializeToUtf8Bytes(payload)) { Headers = { ContentType = new MediaTypeHeaderValue("application/json") } };
+    private static ByteArrayContent JsonContent(Dictionary<string, object?> payload) => ChannelHttp.JsonContent(payload);
 
     private static MultipartFormDataContent UploadContent(Dictionary<string, object?> payload, OutgoingFile file)
     {
@@ -366,17 +369,7 @@ public sealed partial class TelegramChannel : IChannel
             content.Add(new StringContent(value as string ?? JsonSerializer.Serialize(value)), name);
         }
 
-        var bytes = new ReadOnlyMemoryContent(file.Content!.Value);
-        bytes.Headers.ContentType = MediaTypeHeaderValue.TryParse(file.MimeType, out var type)
-            ? type
-            : new MediaTypeHeaderValue("application/octet-stream");
-
-        // .NET encodes "qiymət.pdf" in a way Telegram shows as it is, so the name is written as plain UTF-8.
-        var fileName = string.Concat(file.Name!.Select(character => char.IsControl(character) || character is '"' or '\\' or '/' ? '_' : character));
-        bytes.Headers.TryAddWithoutValidation(
-            "Content-Disposition",
-            $"form-data; name=\"{Field(file.Kind)}\"; filename=\"{Encoding.Latin1.GetString(Encoding.UTF8.GetBytes(fileName))}\"");
-        content.Add(bytes);
+        content.Add(ChannelHttp.FileContent(Field(file.Kind), file));
         return content;
     }
 

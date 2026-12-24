@@ -12,14 +12,16 @@ public abstract record ChannelEvent
 
     public required string AccountId { get; init; }
 
-    /// <summary>What the platform sent, for details this library doesn't read.</summary>
+    /// <summary>What the platform sent for this event, for details this library doesn't read.</summary>
     public required JsonElement Raw { get; init; }
 }
 
 /// <summary>A customer wrote, sent a file or pressed a button. Everything in it is text from a stranger.</summary>
 public sealed record IncomingMessage : ChannelEvent
 {
-    /// <summary>The platform's id of the message. For a pressed button: of the message with the button.</summary>
+    /// <summary>
+    /// The platform's id of the message. A pressed Telegram button is no message of its own: there it is the message with the button.
+    /// </summary>
     public required string MessageId { get; init; }
 
     /// <summary>Where an answer goes: pass it to <see cref="IChannel.SendAsync"/>.</summary>
@@ -45,7 +47,14 @@ public sealed record IncomingMessage : ChannelEvent
 
     public ChannelLocation? Location { get; init; }
 
-    public SharedContact? Contact { get; init; }
+    /// <summary>Phone numbers the customer shared. One person with two numbers is there twice.</summary>
+    public IReadOnlyList<SharedContact> Contacts { get; init; } = [];
+
+    /// <summary>What the customer put into the cart of a WhatsApp catalog.</summary>
+    public ChannelOrder? Order { get; init; }
+
+    /// <summary>What the customer filled in, in a form of WhatsApp (a "Flow").</summary>
+    public JsonElement? FormAnswers { get; init; }
 }
 
 /// <summary>A customer changed a message. Each change has its own <see cref="ChannelEvent.Id"/>.</summary>
@@ -55,6 +64,64 @@ public sealed record EditedMessage : ChannelEvent
     public required IncomingMessage Message { get; init; }
 }
 
+/// <summary>A customer deleted a message. Delete your copy too.</summary>
+public sealed record DeletedMessage : ChannelEvent
+{
+    public required string MessageId { get; init; }
+
+    public required ChannelSender Sender { get; init; }
+}
+
+/// <summary>A customer reacted to a message with an emoji.</summary>
+public sealed record MessageReaction : ChannelEvent
+{
+    public required string MessageId { get; init; }
+
+    public required ChannelSender Sender { get; init; }
+
+    /// <summary>Null when the customer took the reaction back.</summary>
+    public string? Emoji { get; init; }
+}
+
+public enum MessageState
+{
+    Sent,
+    Delivered,
+    Read,
+
+    /// <summary>A voice message was played.</summary>
+    Played,
+
+    /// <summary>It never arrived. <see cref="MessageStatus.Failure"/> says why.</summary>
+    Failed,
+}
+
+/// <summary>
+/// What became of a message you sent. The events can arrive in any order, so never go back from <see cref="MessageState.Read"/> to
+/// <see cref="MessageState.Delivered"/>.
+/// </summary>
+public sealed record MessageStatus : ChannelEvent
+{
+    /// <summary>One of <see cref="SentMessage.MessageIds"/>.</summary>
+    public required string MessageId { get; init; }
+
+    public required MessageState State { get; init; }
+
+    public required DateTimeOffset At { get; init; }
+
+    /// <summary>
+    /// Why it failed. WhatsApp often accepts a message first and says only here that the reply window is closed or the person can't
+    /// be reached.
+    /// </summary>
+    public ChannelFailure? Failure { get; init; }
+
+    /// <summary>The platform's words for your log.</summary>
+    public string? FailureDetails { get; init; }
+
+    /// <summary>What you sent along with the message, for example <see cref="WhatsAppMessage.CallbackData"/>.</summary>
+    public string? CallbackData { get; init; }
+}
+
 /// <summary>Something this library doesn't read. It is reported, so nothing disappears silently.</summary>
 public sealed record UnknownEvent : ChannelEvent
 {
@@ -62,10 +129,14 @@ public sealed record UnknownEvent : ChannelEvent
     public required string Kind { get; init; }
 }
 
-/// <param name="Id">Stays the same when the person changes their name.</param>
+/// <param name="Id">
+/// Stays the same when the person changes their name. On WhatsApp it is their user id for your business, which changes with their number.
+/// </param>
 /// <param name="Name">Chosen by the person, so it proves nothing.</param>
 /// <param name="IsBot">Answering another bot can go on for ever.</param>
-public sealed record ChannelSender(string Id, string? Name = null, string? Username = null, bool IsBot = false);
+/// <param name="PhoneNumber">Confirmed by the platform. Digits only, with the country code. Null when the platform doesn't show it.</param>
+public sealed record ChannelSender(
+    string Id, string? Name = null, string? Username = null, bool IsBot = false, string? PhoneNumber = null);
 
 public enum ChannelFileKind
 {
@@ -86,4 +157,13 @@ public sealed record ChannelLocation(double Latitude, double Longitude, string? 
 /// <param name="IsSender">
 /// True when the platform confirms that it is the sender's own number. Otherwise it can be anybody's: don't look up an account with it.
 /// </param>
-public sealed record SharedContact(string? Name, string PhoneNumber, bool IsSender);
+/// <param name="WasRequested">
+/// Sent with WhatsApp's button that shares the person's own number, see <see cref="WhatsAppMessage.AskForPhoneNumber"/>. WhatsApp doesn't
+/// promise that it is theirs, so ask for a code before you show anything private.
+/// </param>
+public sealed record SharedContact(string? Name, string PhoneNumber, bool IsSender, bool WasRequested = false);
+
+public sealed record ChannelOrder(string? CatalogId, IReadOnlyList<ChannelOrderItem> Items);
+
+/// <param name="Price">For one piece, as the customer saw it. Look up your own price before you sell.</param>
+public sealed record ChannelOrderItem(string ProductId, long Quantity, decimal? Price, string? Currency);
