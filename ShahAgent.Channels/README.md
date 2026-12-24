@@ -5,6 +5,9 @@ a message came from. It works with Telegram and with WhatsApp (Meta's official C
 
 The library stores nothing. Conversations, contacts and keys stay in your app.
 
+A complete app is in [`samples/ChannelSample`](https://github.com/shahmarhasanli/shahagent-libraries/tree/main/samples/ChannelSample).
+Its guide also explains how to get the keys.
+
 ## A Telegram bot
 
 Create a bot with [@BotFather](https://t.me/BotFather) and choose a long random secret.

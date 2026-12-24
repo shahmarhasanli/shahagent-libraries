@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the three samples from the packages in artifacts/packages, as another app would. Usage: check-samples.sh <version>
+# Runs the four samples from the packages in artifacts/packages, as another app would. Usage: check-samples.sh <version>
 set -euo pipefail
 version="$1"
 cd "$(dirname "$0")/../../samples"
@@ -28,5 +28,13 @@ if grep -q "^DELETE" "$output"; then
   echo "The API received a DELETE." >&2
   exit 1
 fi
+
+echo "== ChannelSample"
+(cd ChannelSample && dotnet run -p:ShahAgentVersion="$version" -- --offline) | tee "$output"
+test "$(grep -c "Shop: Order 1042: Delivered" "$output")" = 1 # not again for the repeated call
+grep -q "Shop: There is no such order for your phone number" "$output"
+grep -q "refused with 401" "$output"
+grep -q "Shop: I can only use your own contact" "$output"
+grep -q "Shop: Order 2001: On its way" "$output"
 
 echo "All samples work."
