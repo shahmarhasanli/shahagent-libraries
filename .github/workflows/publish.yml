@@ -1,4 +1,4 @@
-# Publishes all four packages to nuget.org with one version.
+# Publishes all five packages to nuget.org with one version.
 # Runs only for a version tag, for example: git tag v0.2.0 && git push origin v0.2.0
 # nuget.org trusts this workflow directly (Trusted Publishing), so there is no API key to store.
 name: Publish

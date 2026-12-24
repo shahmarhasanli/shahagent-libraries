@@ -10,6 +10,7 @@ for it. Each one can be used on its own.
 | [`ShahAgent.Rag`](ShahAgent.Rag/README.md) | Answers from your documents: indexes, searches, reranks, and returns passages with their sources |
 | [`ShahAgent.Agents`](ShahAgent.Agents/README.md) | Checks your rules before a tool runs, lets risky calls wait for a person, and traces each run |
 | [`ShahAgent.Connectors`](ShahAgent.Connectors/README.md) | Turns an API with an OpenAPI file, or an MCP server, into tools that follow those rules |
+| [`ShahAgent.Channels`](ShahAgent.Channels/README.md) | Receives and sends customer messages, on Telegram so far |
 
 ## Install
 
@@ -19,7 +20,7 @@ They need .NET 10.
 dotnet add package ShahAgent.Agents
 ```
 
-`ShahAgent.Rag` brings `ShahAgent.Documents` along, and `ShahAgent.Connectors` brings `ShahAgent.Agents`.
+`ShahAgent.Rag` brings `ShahAgent.Documents` along, and `ShahAgent.Connectors` brings `ShahAgent.Agents`. `ShahAgent.Channels` needs nothing else.
 
 While the version is `0.x`, a new minor version may break callers.
 

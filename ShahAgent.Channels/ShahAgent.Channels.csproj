@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>ShahAgent.Channels</RootNamespace>
+    <AssemblyName>ShahAgent.Channels</AssemblyName>
+    <Description>Receives and sends customer messages for AI assistants, in one format for every platform: checked webhooks, text, files, buttons and locations, long answers split, files downloaded with a limit, and errors that say whether a message was sent. Telegram first.</Description>
+    <PackageTags>ai;chatbot;messaging;webhook;telegram</PackageTags>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Self-explanatory public members have no comment on purpose. -->
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="..\LICENSE" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>
