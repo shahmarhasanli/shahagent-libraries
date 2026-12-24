@@ -166,15 +166,16 @@ public sealed class WhatsAppSendTests
     {
         _whatsApp.Answers(Sent);
 
-        await Channel.ReactAsync("994000000001", "wamid.0", null);
+        var sent = await Channel.ReactAsync("994000000001", "wamid.0", null);
 
         AssertSent(0, $$$"""{{{{Start}}}, "type": "reaction", "reaction": {"message_id": "wamid.0", "emoji": ""}}""");
+        Assert.Single(sent.MessageIds);
     }
 
     [Fact]
     public async Task Typing_AlsoMarksTheMessageAsRead()
     {
-        _whatsApp.Answers("""{"success": true}""").Answers("""{"success": true}""");
+        _whatsApp.Answers("""{"success": true}""").Answers("""{"success": true}""").Answers("""{"success": true}""");
         var sender = new ChannelSender("AZ.111");
         var message = new IncomingMessage
         {
@@ -183,9 +184,11 @@ public sealed class WhatsAppSendTests
 
         await Channel.ShowTypingAsync(message);
         await Channel.MarkAsReadAsync("wamid.0");
+        await Channel.ShowTypingAsync("wamid.0");
 
         AssertSent(0, """{"messaging_product": "whatsapp", "status": "read", "message_id": "wamid.0", "typing_indicator": {"type": "text"}}""");
         AssertSent(1, """{"messaging_product": "whatsapp", "status": "read", "message_id": "wamid.0"}""");
+        AssertSent(2, """{"messaging_product": "whatsapp", "status": "read", "message_id": "wamid.0", "typing_indicator": {"type": "text"}}""");
     }
 
     public static TheoryData<OutgoingMessage> ImpossibleMessages => new()

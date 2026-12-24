@@ -97,10 +97,10 @@ public sealed partial class WhatsAppChannel : IChannel
     /// <summary>Reacts to a message with an emoji.</summary>
     /// <param name="emoji">Null takes the reaction back.</param>
     /// <exception cref="ChannelException"/>
-    public async Task ReactAsync(string to, string messageId, string? emoji, CancellationToken cancellationToken = default)
+    public async Task<SentMessage> ReactAsync(string to, string messageId, string? emoji, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(to);
-        await SendAsync(WhatsAppMessageBuilder.Reaction(to, messageId, emoji), cancellationToken);
+        return new SentMessage([await SendAsync(WhatsAppMessageBuilder.Reaction(to, messageId, emoji), cancellationToken)]);
     }
 
     /// <summary>Shows the customer the blue ticks, also for the messages before this one.</summary>
@@ -147,6 +147,11 @@ public sealed partial class WhatsAppChannel : IChannel
             ? new DownloadedFile(await _api.DownloadAsync(url, limit, cancellationToken), info.Text("mime_type") ?? file.MimeType, file.Name)
             : throw new ChannelException(ChannelFailure.FileUnavailable, "WhatsApp did not say where the file is.");
     }
+
+    /// <summary>The same when you only kept the <see cref="IncomingMessage.MessageId"/>.</summary>
+    /// <exception cref="ChannelException"/>
+    public Task ShowTypingAsync(string messageId, CancellationToken cancellationToken = default)
+        => MarkAsReadAsync(messageId, showTyping: true, cancellationToken);
 
     private async Task<string> SendAsync(Dictionary<string, object?> payload, CancellationToken cancellationToken)
     {

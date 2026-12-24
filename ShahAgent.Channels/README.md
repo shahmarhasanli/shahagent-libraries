@@ -102,6 +102,7 @@ OutgoingMessage message = ReplyWindow.IsOpen(customer.LastMessageAt, DateTimeOff
   `WhatsAppMessage.AskForPhoneNumber` asks them for it.
 - `Sender.Id` changes when a person changes their number. WhatsApp tells you with an `UnknownEvent` of the kind `system`.
 - Up to 3 choices with short titles are buttons, more (up to 10) are a menu. A pressed button needs no answer here.
+- `ReactAsync` puts an emoji on a message. `ShowTypingAsync` also takes only the message id, for an app that answers later.
 - A cart arrives as `Order`, and a filled-in form (a "Flow") as `FormAnswers`. Neither may have a `Text`.
 - Messages in WhatsApp groups are an `UnknownEvent` of the kind `group`. The library doesn't answer there.
 - If your Meta app has several numbers, one call can hold messages for all of them. Answer from the channel with the event's `AccountId`.
