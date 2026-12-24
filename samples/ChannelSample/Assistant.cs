@@ -5,7 +5,11 @@ using Microsoft.Extensions.AI;
 
 using ShahAgent.Agents;
 
-/// <summary>Writes the answers. It knows nothing about Telegram or WhatsApp.</summary>
+/// <param name="Phone">The customer's own number, confirmed by the platform. Null when it isn't known.</param>
+/// <param name="CanShareContact">Whether the platform lets the customer send their own number.</param>
+internal sealed record Customer(string? Phone, bool CanShareContact);
+
+/// <summary>Writes the answers. It doesn't care which platform a message came from.</summary>
 internal sealed class Assistant(IChatClient model, Shop shop)
 {
     private const string Instructions =
@@ -18,8 +22,7 @@ internal sealed class Assistant(IChatClient model, Shop shop)
     private readonly ConcurrentDictionary<string, List<ChatMessage>> _conversations = new();
 
     /// <param name="conversation">Whose conversation it is. Two customers must never share one.</param>
-    /// <param name="phone">The customer's own number, confirmed by the platform. Null when it isn't known.</param>
-    public async Task<string> AnswerAsync(string conversation, string? phone, string text, CancellationToken cancellationToken)
+    public async Task<string> AnswerAsync(string conversation, Customer customer, string text, CancellationToken cancellationToken)
     {
         // Only one message at a time is answered, see Inbox. Otherwise this list would need a lock.
         var history = _conversations.GetOrAdd(conversation, _ => []);
@@ -30,7 +33,7 @@ internal sealed class Assistant(IChatClient model, Shop shop)
         {
             AIFunctionFactory.Create(FindOrder),
             AIFunctionFactory.Create(OpeningHours),
-        }.WithGuards(pipeline, phone);
+        }.WithGuards(pipeline, customer);
         var reply = await _agent.GetResponseAsync(
             [new ChatMessage(ChatRole.System, Instructions), .. history], new ChatOptions { Tools = [.. tools] }, cancellationToken);
 
@@ -56,15 +59,16 @@ internal sealed class OwnOrdersOnly(Shop shop) : IToolGuard
             return new((string?)null);
         }
 
-        if (call.Context is not string phone)
+        var customer = (Customer)call.Context!;
+        if (customer.Phone is null)
         {
-            return new(AiToolError.Serialize(
-                AiToolErrorCategory.Permission,
-                "I don't know your phone number yet. Please share your own contact here: tap the paper clip, then Contact."));
+            return new(AiToolError.Serialize(AiToolErrorCategory.Permission, customer.CanShareContact
+                ? "I don't know your phone number yet. Please share your own contact here: tap the paper clip, then Contact."
+                : "I can't confirm here who you are, so I can't show orders. Please ask us on WhatsApp or Telegram."));
         }
 
         // The same answer for an unknown order, so nobody can find out which orders exist.
-        return new(shop.Find(orderId)?.Phone == phone
+        return new(shop.Find(orderId)?.Phone == customer.Phone
             ? null
             : AiToolError.Serialize(AiToolErrorCategory.Permission, "There is no such order for your phone number."));
     }

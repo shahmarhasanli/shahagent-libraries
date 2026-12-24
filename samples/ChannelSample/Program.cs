@@ -19,10 +19,14 @@ builder.WebHost.ConfigureKestrel(server => server.Limits.MaxRequestBodySize = 4 
 var platforms = new RecordedPlatforms();
 TelegramChannel? telegram;
 WhatsAppChannel? whatsApp;
+MessengerChannel? messenger;
+InstagramChannel? instagram;
 try
 {
     telegram = offline ? platforms.Telegram : CreateTelegram();
     whatsApp = offline ? platforms.WhatsApp : CreateWhatsApp();
+    messenger = offline ? platforms.Messenger : CreateMessenger();
+    instagram = offline ? platforms.Instagram : CreateInstagram();
 }
 catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
 {
@@ -30,13 +34,14 @@ catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
     return 1;
 }
 
-if (telegram is null && whatsApp is null)
+var channels = new IChannel?[] { telegram, whatsApp, messenger, instagram }.OfType<IChannel>().ToList();
+if (channels.Count == 0)
 {
-    Console.Error.WriteLine("Set the keys of Telegram or WhatsApp (see README.md), or add --offline to play recorded messages.");
+    Console.Error.WriteLine("Set the keys of at least one platform (see README.md), or add --offline to play recorded messages.");
     return 1;
 }
 
-foreach (var channel in new IChannel?[] { telegram, whatsApp }.OfType<IChannel>())
+foreach (var channel in channels)
 {
     builder.Services.AddSingleton(channel);
 }
@@ -58,11 +63,17 @@ if (telegram is not null)
 
 if (whatsApp is not null)
 {
-    app.MapPost("/whatsapp", (HttpRequest request, Inbox inbox) => ReceiveAsync(whatsApp, WhatsAppChannel.ProofHeader, request, inbox));
-    app.MapGet("/whatsapp", (HttpRequest request) =>
-        whatsApp.AnswerVerification(request.Query["hub.mode"], request.Query["hub.verify_token"], request.Query["hub.challenge"]) is { } answer
-            ? Results.Text(answer)
-            : Results.StatusCode(StatusCodes.Status403Forbidden));
+    MapMeta("/whatsapp", whatsApp, WhatsAppChannel.ProofHeader, whatsApp.AnswerVerification);
+}
+
+if (messenger is not null)
+{
+    MapMeta("/messenger", messenger, MessengerChannel.ProofHeader, messenger.AnswerVerification);
+}
+
+if (instagram is not null)
+{
+    MapMeta("/instagram", instagram, InstagramChannel.ProofHeader, instagram.AnswerVerification);
 }
 
 if (offline)
@@ -82,14 +93,24 @@ if (telegram is not null)
     Console.WriteLine("Telegram is connected. Write to your bot.");
 }
 
-if (whatsApp is not null)
+foreach (var channel in channels.Where(channel => channel is not TelegramChannel))
 {
-    Console.WriteLine("WhatsApp is ready. In the Meta app, set the callback URL to <your public address>/whatsapp and subscribe to \"messages\".");
+    Console.WriteLine($"{channel.Name} is ready. In the Meta app, set the callback URL to <your public address>/{channel.Name} and subscribe to \"messages\".");
 }
 
 Console.WriteLine($"Listening on {string.Join(", ", app.Urls)}. Press Ctrl+C to stop.");
 await app.WaitForShutdownAsync();
 return 0;
+
+// Meta's platforms also check the address once with GET before they use it.
+void MapMeta(string path, IChannel channel, string proofHeader, Func<string?, string?, string?, string?> answerVerification)
+{
+    app.MapPost(path, (HttpRequest request, Inbox inbox) => ReceiveAsync(channel, proofHeader, request, inbox));
+    app.MapGet(path, (HttpRequest request) =>
+        answerVerification(request.Query["hub.mode"], request.Query["hub.verify_token"], request.Query["hub.challenge"]) is { } answer
+            ? Results.Text(answer)
+            : Results.StatusCode(StatusCodes.Status403Forbidden));
+}
 
 // The same for every platform: check the proof, remember the events, answer at once.
 static async Task<IResult> ReceiveAsync(IChannel channel, string proofHeader, HttpRequest request, Inbox inbox)
@@ -137,6 +158,40 @@ static WhatsAppChannel? CreateWhatsApp()
         AppSecret = Required("META_APP_SECRET"),
         VerifyToken = Required("META_VERIFY_TOKEN"),
         MenuTitle = "Choose",
+    });
+}
+
+static MessengerChannel? CreateMessenger()
+{
+    if (Setting("MESSENGER_PAGE_ID") is not { } id)
+    {
+        return null;
+    }
+
+    var token = Required("MESSENGER_ACCESS_TOKEN");
+    return new(new MessengerOptions
+    {
+        PageId = id,
+        AccessToken = _ => new(token),
+        AppSecret = Required("META_APP_SECRET"),
+        VerifyToken = Required("META_VERIFY_TOKEN"),
+    });
+}
+
+static InstagramChannel? CreateInstagram()
+{
+    if (Setting("INSTAGRAM_USER_ID") is not { } id)
+    {
+        return null;
+    }
+
+    var token = Required("INSTAGRAM_ACCESS_TOKEN");
+    return new(new InstagramOptions
+    {
+        UserId = id,
+        AccessToken = _ => new(token),
+        AppSecret = Required("INSTAGRAM_APP_SECRET"),
+        VerifyToken = Required("META_VERIFY_TOKEN"),
     });
 }
 

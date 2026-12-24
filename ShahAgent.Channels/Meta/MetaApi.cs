@@ -8,6 +8,7 @@ internal sealed class MetaApi(string platform, HttpClient http, Uri baseUrl, str
 {
     // Meta doesn't name the hosts of its files. These are the ones it uses, and only these get the token.
     private static readonly string[] FileHosts = ["fbsbx.com", "facebook.com"];
+    private static readonly string[] PublicFileHosts = [.. FileHosts, "fbcdn.net", "cdninstagram.com"];
 
     /// <param name="action">For the error message, for example <c>send</c>.</param>
     /// <param name="sends">The customer sees the result, so a lost answer must not be repeated.</param>
@@ -26,7 +27,8 @@ internal sealed class MetaApi(string platform, HttpClient http, Uri baseUrl, str
         }
 
         var code = error?.Integer("code");
-        var failure = code is not null ? MetaFailures.Read(code.Value)
+        var subcode = error?.Integer("error_subcode");
+        var failure = code is not null ? MetaFailures.Read(code.Value, subcode)
             : status switch
             {
                 401 or 403 => ChannelFailure.InvalidCredentials,
@@ -40,24 +42,34 @@ internal sealed class MetaApi(string platform, HttpClient http, Uri baseUrl, str
         }
 
         var reason = (error is { } details ? MetaFailures.Describe(details) : "no reason given").Replace(token, "***", StringComparison.Ordinal);
-        throw new ChannelException(failure, $"{platform} {action} failed with {code ?? status}: {reason}")
+        throw new ChannelException(failure, $"{platform} {action} failed with {code ?? status}{(subcode is null ? "" : $"/{subcode}")}: {reason}")
         {
             RetryAfter = failure == ChannelFailure.RateLimited ? retryAfter : null,
         };
     }
 
+    /// <summary>For a file that needs the token.</summary>
     public async Task<byte[]> DownloadAsync(Uri url, long maxBytes, CancellationToken cancellationToken)
     {
         var token = await accessToken(cancellationToken);
-        return await ChannelHttp.DownloadAsync(
-            http, url, address => IsFileHost(address) ? Authorized(HttpMethod.Get, address, token) : null, maxBytes, cancellationToken);
+        var (content, _) = await ChannelHttp.DownloadAsync(
+            http,
+            url,
+            address => address.Authority == baseUrl.Authority || IsAt(FileHosts, address) ? Authorized(HttpMethod.Get, address, token) : null,
+            maxBytes,
+            cancellationToken);
+        return content;
     }
 
-    private bool IsFileHost(Uri url)
-        => url.Authority == baseUrl.Authority
-            || (url.Scheme == Uri.UriSchemeHttps && url.IsDefaultPort && FileHosts.Any(host =>
-                url.IdnHost.Equals(host, StringComparison.OrdinalIgnoreCase)
-                || url.IdnHost.EndsWith("." + host, StringComparison.OrdinalIgnoreCase)));
+    /// <summary>For a file whose address is enough. The token is not sent.</summary>
+    public Task<(byte[] Content, string? MimeType)> DownloadPublicAsync(Uri url, long maxBytes, CancellationToken cancellationToken)
+        => ChannelHttp.DownloadAsync(
+            http, url, address => IsAt(PublicFileHosts, address) ? new HttpRequestMessage(HttpMethod.Get, address) : null, maxBytes, cancellationToken);
+
+    private static bool IsAt(string[] hosts, Uri url)
+        => url.Scheme == Uri.UriSchemeHttps && url.IsDefaultPort && hosts.Any(host =>
+            url.IdnHost.Equals(host, StringComparison.OrdinalIgnoreCase)
+            || url.IdnHost.EndsWith("." + host, StringComparison.OrdinalIgnoreCase));
 
     private static HttpRequestMessage Authorized(HttpMethod method, Uri url, string token)
         => new(method, url) { Headers = { Authorization = new AuthenticationHeaderValue("Bearer", token) } };

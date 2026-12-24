@@ -6,7 +6,17 @@ namespace ShahAgent.Channels;
 internal static class MetaFailures
 {
     /// <summary>For an <c>error</c> object with a code.</summary>
-    public static ChannelFailure Read(long code) => code switch
+    /// <param name="subcode">Messenger and Instagram say only here what really happened.</param>
+    public static ChannelFailure Read(long code, long? subcode = null) => (code, subcode) switch
+    {
+        (_, 2018278 or 2534022) => ChannelFailure.ReplyWindowClosed,
+        (551, _) or (_, 1545041 or 2018001 or 2534014) => ChannelFailure.RecipientUnavailable,
+        (613, _) => ChannelFailure.RateLimited,
+        (_, 2018300 or 2534037) => ChannelFailure.Refused, // Another app has this conversation: not a problem of the token.
+        _ => Read(code),
+    };
+
+    private static ChannelFailure Read(long code) => code switch
     {
         131047 => ChannelFailure.ReplyWindowClosed,
         131026 or 130403 or 131050 => ChannelFailure.RecipientUnavailable, // Not on WhatsApp, blocked you, wants no advertising.

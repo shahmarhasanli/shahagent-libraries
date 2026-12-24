@@ -3,7 +3,7 @@ using System.Threading.RateLimiting;
 
 using ShahAgent.Channels;
 
-/// <summary>Decides what happens with each event. The same code serves Telegram and WhatsApp.</summary>
+/// <summary>Decides what happens with each event. The same code serves all platforms.</summary>
 internal sealed class CustomerService(IEnumerable<IChannel> channels, Assistant assistant, ILogger<CustomerService> logger)
 {
     private static readonly List<MessageButton> Choices = [new("order", "Where is my order?"), new("hours", "Opening hours")];
@@ -68,15 +68,18 @@ internal sealed class CustomerService(IEnumerable<IChannel> channels, Assistant 
             // Telegram sends "/start" when a person opens the bot for the first time.
             { Text: "/start" or "Menu" or "menu" } => new OutgoingMessage { Text = "Hello! How can I help you?", Buttons = Choices },
             _ => OutgoingMessage.FromText(await AskAssistantAsync(
-                sender, message.Sender.PhoneNumber ?? _phones.GetValueOrDefault(sender), message.Text, cancellationToken)),
+                sender,
+                new Customer(message.Sender.PhoneNumber ?? _phones.GetValueOrDefault(sender), CanShareContact: message.Channel == "telegram"),
+                message.Text,
+                cancellationToken)),
         };
     }
 
-    private async Task<string> AskAssistantAsync(string sender, string? phone, string text, CancellationToken cancellationToken)
+    private async Task<string> AskAssistantAsync(string sender, Customer customer, string text, CancellationToken cancellationToken)
     {
         try
         {
-            return await assistant.AnswerAsync(sender, phone, text, cancellationToken);
+            return await assistant.AnswerAsync(sender, customer, text, cancellationToken);
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {

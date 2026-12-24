@@ -24,8 +24,12 @@ internal static class Json
             : null;
 
     public static string? Text(this JsonElement element, string name)
+        => element.Get(name)?.AsText();
+
+    /// <summary>Null for anything but a text with something in it.</summary>
+    public static string? AsText(this JsonElement value)
     {
-        if (element.Get(name) is not { ValueKind: JsonValueKind.String } value)
+        if (value.ValueKind != JsonValueKind.String)
         {
             return null;
         }

@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -9,7 +7,7 @@ namespace ShahAgent.Channels;
 public sealed partial class WhatsAppChannel : IChannel
 {
     /// <summary>The header to pass to <see cref="Receive"/>.</summary>
-    public const string ProofHeader = MetaSignature.Header;
+    public const string ProofHeader = MetaWebhook.ProofHeader;
 
     internal const string ChannelName = "whatsapp";
 
@@ -27,29 +25,14 @@ public sealed partial class WhatsAppChannel : IChannel
             throw new ArgumentException("The phone number id is a number from the Meta app.", nameof(options));
         }
 
-        ArgumentNullException.ThrowIfNull(options.AccessToken, nameof(options));
-        if (string.IsNullOrWhiteSpace(options.AppSecret) || string.IsNullOrWhiteSpace(options.VerifyToken))
-        {
-            throw new ArgumentException("The app secret and the verify token are needed.", nameof(options));
-        }
-
+        MetaWebhook.CheckOptions(options.AccessToken, options.AppSecret, options.VerifyToken, options.ApiVersion, options.ApiBaseUrl);
         if (options.MenuTitle is { } title && (string.IsNullOrWhiteSpace(title) || title.Length > 20))
         {
             throw new ArgumentException("The menu title must have 1 to 20 characters.", nameof(options));
         }
 
-        if (!VersionPattern().IsMatch(options.ApiVersion ?? string.Empty))
-        {
-            throw new ArgumentException("The API version looks like v27.0.", nameof(options));
-        }
-
-        if (options.ApiBaseUrl is not { IsAbsoluteUri: true } url || (url.Scheme != Uri.UriSchemeHttps && !url.IsLoopback))
-        {
-            throw new ArgumentException("The address of the API must start with https.", nameof(options));
-        }
-
         _options = options;
-        _api = new MetaApi("WhatsApp", http ?? ChannelHttp.Default, options.ApiBaseUrl, options.ApiVersion!, options.AccessToken);
+        _api = new MetaApi("WhatsApp", http ?? ChannelHttp.Default, options.ApiBaseUrl, options.ApiVersion, options.AccessToken);
         _reader = new WhatsAppReader(options.PhoneNumberId!, time ?? TimeProvider.System);
         _builder = new WhatsAppMessageBuilder(options.MenuTitle);
     }
@@ -68,10 +51,7 @@ public sealed partial class WhatsAppChannel : IChannel
     /// <param name="verifyToken">The query value <c>hub.verify_token</c>.</param>
     /// <param name="challenge">The query value <c>hub.challenge</c>.</param>
     public string? AnswerVerification(string? mode, string? verifyToken, string? challenge)
-        => mode == "subscribe" && CryptographicOperations.FixedTimeEquals(
-            Encoding.UTF8.GetBytes(verifyToken ?? string.Empty), Encoding.UTF8.GetBytes(_options.VerifyToken))
-                ? challenge
-                : null;
+        => MetaWebhook.AnswerVerification(_options.VerifyToken, mode, verifyToken, challenge);
 
     /// <inheritdoc/>
     /// <remarks>
@@ -80,16 +60,7 @@ public sealed partial class WhatsAppChannel : IChannel
     /// </remarks>
     /// <param name="proof">The value of the header <see cref="ProofHeader"/>.</param>
     public IReadOnlyList<ChannelEvent> Receive(ReadOnlyMemory<byte> body, string? proof)
-    {
-        if (!MetaSignature.IsValid(body.Span, proof, _options.AppSecret))
-        {
-            throw new ChannelException(ChannelFailure.NotFromPlatform, "The webhook call is not signed with the secret of this app.");
-        }
-
-        return Json.TryParse(body) is { } call && call.Text("object") == "whatsapp_business_account"
-            ? _reader.Read(call)
-            : throw new ChannelException(ChannelFailure.InvalidPayload, "The webhook call is not from WhatsApp.");
-    }
+        => _reader.Read(MetaWebhook.Open(body, proof, _options.AppSecret, "whatsapp_business_account"));
 
     /// <inheritdoc/>
     /// <remarks>
@@ -215,9 +186,6 @@ public sealed partial class WhatsAppChannel : IChannel
 
     [GeneratedRegex(@"^[0-9]{1,30}\z", RegexOptions.CultureInvariant)]
     private static partial Regex PhoneNumberIdPattern();
-
-    [GeneratedRegex(@"^v[0-9]+\.[0-9]+\z", RegexOptions.CultureInvariant)]
-    private static partial Regex VersionPattern();
 
     [GeneratedRegex(@"^[A-Za-z0-9_-]+\z", RegexOptions.CultureInvariant)]
     private static partial Regex FileIdPattern();

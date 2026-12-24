@@ -6,8 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>ShahAgent.Channels</RootNamespace>
     <AssemblyName>ShahAgent.Channels</AssemblyName>
-    <Description>Receives and sends customer messages for AI assistants, in one format for every platform: checked webhooks, text, files, buttons and locations, long answers split, files downloaded with a limit, and errors that say whether a message was sent. For Telegram and WhatsApp.</Description>
-    <PackageTags>ai;chatbot;messaging;webhook;telegram;whatsapp</PackageTags>
+    <Description>Receives and sends customer messages for AI assistants, in one format for every platform: checked webhooks, text, files, buttons and locations, long answers split, files downloaded with a limit, and errors that say whether a message was sent. For Telegram, WhatsApp, Messenger and Instagram.</Description>
+    <PackageTags>ai;chatbot;messaging;webhook;telegram;whatsapp;messenger;instagram</PackageTags>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- Self-explanatory public members have no comment on purpose. -->
     <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>

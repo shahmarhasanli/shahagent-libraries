@@ -36,5 +36,7 @@ grep -q "Shop: There is no such order for your phone number" "$output"
 grep -q "refused with 401" "$output"
 grep -q "Shop: I can only use your own contact" "$output"
 grep -q "Shop: Order 2001: On its way" "$output"
+grep -A1 "Nigar on Messenger: \[Opening hours\]" "$output" | grep -q "Shop: We are open"
+grep -A1 "Tural on Instagram: Where is 1042" "$output" | grep -q "Shop: I can't confirm here who you are"
 
 echo "All samples work."

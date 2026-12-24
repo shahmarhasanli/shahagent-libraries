@@ -20,7 +20,7 @@ public abstract record ChannelEvent
 public sealed record IncomingMessage : ChannelEvent
 {
     /// <summary>
-    /// The platform's id of the message. A pressed Telegram button is no message of its own: there it is the message with the button.
+    /// The platform's id of the message. A pressed button is often no message of its own: then it is the message with the button.
     /// </summary>
     public required string MessageId { get; init; }
 
@@ -120,6 +120,14 @@ public sealed record MessageStatus : ChannelEvent
 
     /// <summary>What you sent along with the message, for example <see cref="WhatsAppMessage.CallbackData"/>.</summary>
     public string? CallbackData { get; init; }
+}
+
+/// <summary>A customer has read everything you sent up to a time. Messenger doesn't say which messages those are.</summary>
+public sealed record ConversationRead : ChannelEvent
+{
+    public required ChannelSender Reader { get; init; }
+
+    public required DateTimeOffset Until { get; init; }
 }
 
 /// <summary>Something this library doesn't read. It is reported, so nothing disappears silently.</summary>

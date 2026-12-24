@@ -3,7 +3,7 @@ namespace ShahAgent.Channels;
 /// <summary>One account on a messaging platform, for example one Telegram bot or one WhatsApp number. Create it once and keep it.</summary>
 public interface IChannel
 {
-    /// <summary><c>telegram</c> or <c>whatsapp</c>.</summary>
+    /// <summary><c>telegram</c>, <c>whatsapp</c>, <c>messenger</c> or <c>instagram</c>.</summary>
     string Name { get; }
 
     /// <summary>The platform's id of this account. Never a secret.</summary>
@@ -30,7 +30,7 @@ public interface IChannel
     Task<SentMessage> SendAsync(string to, OutgoingMessage message, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Shows the customer that an answer is coming: about 5 seconds on Telegram, up to 25 on WhatsApp, where it also marks the message as
+    /// Shows the customer that an answer is coming: about 5 seconds on Telegram, longer on the others. On WhatsApp it also marks the message as
     /// read. Only a nicety, so don't let a failure stop your answer.
     /// </summary>
     /// <exception cref="ChannelException"/>
@@ -42,7 +42,7 @@ public interface IChannel
     Task<DownloadedFile> DownloadAsync(ChannelFile file, long? maxBytes = null, CancellationToken cancellationToken = default);
 }
 
-/// <param name="TextLength">Longer texts are sent as several messages.</param>
+/// <param name="TextLength">Longer texts are sent as several messages. Instagram counts UTF-8 bytes instead of characters.</param>
 /// <param name="ButtonIdBytes">Longer ids are refused before anything is sent.</param>
 /// <param name="DownloadBytes">The largest file that can be downloaded.</param>
 public sealed record ChannelLimits(int TextLength, int ButtonIdBytes, long DownloadBytes);

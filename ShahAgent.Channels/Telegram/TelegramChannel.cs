@@ -134,7 +134,7 @@ public sealed partial class TelegramChannel : IChannel
         }
 
         var address = Address($"file/bot{_options.BotToken}/{path}");
-        var content = await ChannelHttp.DownloadAsync(
+        var (content, _) = await ChannelHttp.DownloadAsync(
             _http, address, url => url == address ? new HttpRequestMessage(HttpMethod.Get, url) : null, limit, cancellationToken);
         return new DownloadedFile(content, file.MimeType, file.Name);
     }

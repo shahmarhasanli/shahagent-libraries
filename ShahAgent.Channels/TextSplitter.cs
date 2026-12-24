@@ -1,15 +1,18 @@
+using System.Text;
+
 namespace ShahAgent.Channels;
 
 /// <summary>Cuts a long text where a reader expects a break: at a paragraph, a line, a sentence, or else a word.</summary>
 internal static class TextSplitter
 {
-    public static List<string> Split(string text, int maxLength)
+    /// <param name="inBytes">The limit counts UTF-8 bytes, so a text in Azerbaijani or Russian has fewer characters.</param>
+    public static List<string> Split(string text, int maxLength, bool inBytes = false)
     {
         var parts = new List<string>();
         var rest = text.Trim();
-        while (rest.Length > maxLength)
+        while (Fitting(rest, maxLength, inBytes) is var fitting && rest.Length > fitting)
         {
-            var end = FindEnd(rest, maxLength);
+            var end = FindEnd(rest, fitting);
             parts.Add(rest[..end].TrimEnd());
             rest = rest[end..].TrimStart();
         }
@@ -20,6 +23,27 @@ internal static class TextSplitter
         }
 
         return parts;
+    }
+
+    private static int Fitting(string text, int maxLength, bool inBytes)
+    {
+        if (!inBytes)
+        {
+            return maxLength;
+        }
+
+        var (length, bytes) = (0, 0);
+        foreach (var rune in text.EnumerateRunes())
+        {
+            if ((bytes += rune.Utf8SequenceLength) > maxLength)
+            {
+                break;
+            }
+
+            length += rune.Utf16SequenceLength;
+        }
+
+        return length;
     }
 
     private static int FindEnd(string text, int maxLength)

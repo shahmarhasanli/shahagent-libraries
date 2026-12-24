@@ -53,7 +53,7 @@ internal static class ChannelHttp
     }
 
     /// <param name="createRequest">Returns null for an address the platform's files don't come from. It is asked again after each redirect.</param>
-    public static async Task<byte[]> DownloadAsync(
+    public static async Task<(byte[] Content, string? MimeType)> DownloadAsync(
         HttpClient http,
         Uri url,
         Func<Uri, HttpRequestMessage?> createRequest,
@@ -91,7 +91,7 @@ internal static class ChannelHttp
                 content.Write(buffer, 0, read);
             }
 
-            return content.ToArray();
+            return (content.ToArray(), response.Content.Headers.ContentType?.MediaType);
         }
         catch (Exception ex) when (IsConnectionProblem(ex, cancellationToken))
         {

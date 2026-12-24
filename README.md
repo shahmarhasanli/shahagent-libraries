@@ -10,7 +10,7 @@ for it. Each one can be used on its own.
 | [`ShahAgent.Rag`](ShahAgent.Rag/README.md) | Answers from your documents: indexes, searches, reranks, and returns passages with their sources |
 | [`ShahAgent.Agents`](ShahAgent.Agents/README.md) | Checks your rules before a tool runs, lets risky calls wait for a person, and traces each run |
 | [`ShahAgent.Connectors`](ShahAgent.Connectors/README.md) | Turns an API with an OpenAPI file, or an MCP server, into tools that follow those rules |
-| [`ShahAgent.Channels`](ShahAgent.Channels/README.md) | Receives and sends customer messages on Telegram and WhatsApp |
+| [`ShahAgent.Channels`](ShahAgent.Channels/README.md) | Receives and sends customer messages on Telegram, WhatsApp, Messenger and Instagram |
 
 ## Install
 
@@ -31,7 +31,7 @@ Each one runs without a model or an API key when you add `--offline`.
 - [RagSample](samples/RagSample/README.md) answers questions from a folder of documents.
 - [AgentSample](samples/AgentSample/README.md) is a support agent with rules, approvals and tracing.
 - [ConnectorSample](samples/ConnectorSample/README.md) gets its tools from an API and an MCP server.
-- [ChannelSample](samples/ChannelSample/README.md) is a shop assistant that answers on Telegram and WhatsApp.
+- [ChannelSample](samples/ChannelSample/README.md) is a shop assistant that answers on Telegram, WhatsApp, Messenger and Instagram.
 
 ## Build and test
 

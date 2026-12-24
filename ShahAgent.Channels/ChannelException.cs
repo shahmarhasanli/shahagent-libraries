@@ -15,7 +15,7 @@ public enum ChannelFailure
     InvalidCredentials,
 
     /// <summary>
-    /// The person hasn't written for a while (24 hours on WhatsApp), so only an approved template can be sent. See <see cref="ReplyWindow"/>.
+    /// The person hasn't written for 24 hours, so nothing can be sent except an approved template on WhatsApp. See <see cref="ReplyWindow"/>.
     /// </summary>
     ReplyWindowClosed,
 

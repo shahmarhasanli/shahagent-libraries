@@ -1,7 +1,7 @@
 # ShahAgent.Channels
 
 Receives and sends customer messages for an AI assistant. Every platform uses the same types, so the code that answers doesn't care where
-a message came from. It works with Telegram and with WhatsApp (Meta's official Cloud API).
+a message came from. It works with Telegram, WhatsApp, Messenger and Instagram, always through their official APIs.
 
 The library stores nothing. Conversations, contacts and keys stay in your app.
 
@@ -106,6 +106,35 @@ OutgoingMessage message = ReplyWindow.IsOpen(customer.LastMessageAt, DateTimeOff
 - Messages in WhatsApp groups are an `UnknownEvent` of the kind `group`. The library doesn't answer there.
 - If your Meta app has several numbers, one call can hold messages for all of them. Answer from the channel with the event's `AccountId`.
 
+## Messenger and Instagram
+
+They work like WhatsApp, with their own class. It reads private messages, not comments or posts.
+
+```csharp
+var messenger = new MessengerChannel(new MessengerOptions
+{
+    PageId = "123456789", AccessToken = _ => new(secrets.PageToken), AppSecret = secrets.MetaAppSecret, VerifyToken = secrets.MetaVerifyToken,
+});
+
+var instagram = new InstagramChannel(new InstagramOptions
+{
+    UserId = "123456789", AccessToken = _ => new(secrets.InstagramToken), AppSecret = secrets.InstagramAppSecret, VerifyToken = secrets.MetaVerifyToken,
+});
+```
+
+- **`UserId` is the `user_id` of `/me?fields=user_id`.** Instagram also has an `id` for the same account, which webhook calls don't use.
+- Besides the address in the Meta app, the page or account itself must be subscribed: `POST /me/subscribed_apps?subscribed_fields=messages,messaging_postbacks`.
+- **After 24 hours without a message from the customer, nothing can be sent.** There are no templates.
+- The platforms don't send the person's name or phone number, so you only get an id. It is different for each page or account.
+- A file and its text are two messages. Instagram only takes files from a public address (`OutgoingFile.FromUrl`), and only PDF as a document.
+- Buttons with up to 20 characters: up to 3 stay under a Messenger message. More, and all on Instagram, are quick replies (up to 13), which
+  disappear after the answer.
+- Instagram allows 1,000 bytes in a message. Letters such as "ə" count twice, so long texts are split earlier.
+- A shared post or a story arrives as an `UnknownEvent` of the kind `share`, `ig_post`, `story_mention` and so on, unless there is a text with it.
+- A message of your own page or account is an `UnknownEvent` of the kind `echo`. When another app or a person has the conversation, the kind is
+  `standby`: don't answer those.
+- "Read" is a `MessageStatus` on Instagram and a `ConversationRead` on Messenger, which only says until when.
+
 ## Sending
 
 ```csharp
@@ -119,6 +148,7 @@ await bot.SendAsync(chat, new OutgoingMessage
 ```
 
 - A long text is split at a paragraph, a line or a sentence. A caption that is too long becomes a message of its own.
+- A location is possible on Telegram and WhatsApp.
 - A pressed button arrives as an `IncomingMessage` with a `ButtonId`. On Telegram, call `AnswerButtonAsync`, or the customer sees it loading.
 - `TelegramMessage` adds formatting and rows of buttons, `WhatsAppMessage` adds templates and other interactive messages.
 
@@ -128,7 +158,7 @@ await bot.SendAsync(chat, new OutgoingMessage
 |---|---|
 | `NotReached` | Nothing was sent. Try again. |
 | `RateLimited` | Wait before you try again: `RetryAfter` when the platform says how long, otherwise longer each time. |
-| `ReplyWindowClosed` | Send a template (WhatsApp). |
+| `ReplyWindowClosed` | On WhatsApp, send a template. Otherwise wait until the customer writes. |
 | `OutcomeUnknown` | **The message may have arrived.** Sending it again can send it twice, so show it to a person or let it be. |
 | `RecipientUnavailable` | The person blocked you, never started the bot, or isn't on WhatsApp. Stop writing to them. |
 | `InvalidMessage`, `Refused` | The message is not possible. Sending it again doesn't help. |
@@ -145,7 +175,8 @@ foreach (var file in message.Files)
 }
 ```
 
-Telegram lets a bot download up to 20 MB. WhatsApp allows 100 MB and keeps a file for 7 days. The type and the name are what the sender claims: check the content, and never use the name as
+Telegram lets a bot download up to 20 MB. WhatsApp allows 100 MB and keeps a file for 7 days. On
+Messenger and Instagram the limit here is 25 MB, and the address of a file soon stops working. The type and the name are what the sender claims: check the content, and never use the name as
 a path. `ShahAgent.Documents` can read the text of a PDF or an Office file.
 
 ## What your app must do
